@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Genesis</title>
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis">
+<meta name="theme-color" content="#07071a">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07071a;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  #game { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #07071a; outline: none; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; background: #07071a; color: #f3e6c8; font: 600 14px/1.4 "Courier New", monospace; letter-spacing: 3px; z-index: 2; }
+  #orb { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fffdf0 0 35%, #ffe2a0 55%, #ecb060 80%, transparent 82%);
+    box-shadow: 0 0 22px 8px rgba(255, 214, 140, .45); animation: breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.25); box-shadow: 0 0 32px 12px rgba(255, 214, 140, .6); } }
+  #bar { width: 220px; height: 4px; background: #1c1c38; border: 1px solid #3a4262; }
+  #fill { width: 0; height: 100%; background: #ffd890; transition: width .2s; }
+  #turn { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: #07071a; color: #f3e6c8; font: 600 15px/1.5 "Courier New", monospace; letter-spacing: 2px; text-align: center; z-index: 3; padding: 30px; }
+  #turn .phone { width: 34px; height: 58px; border: 3px solid #ffd890; border-radius: 6px; animation: tip 2s ease-in-out infinite; }
+  @keyframes tip { 40%, 70% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="loading"><div id="orb"></div><div>LET THERE BE LIGHT</div><div id="bar"><div id="fill"></div></div></div>
+<div id="turn"><div class="phone"></div><div>TURN YOUR PHONE SIDEWAYS</div><div style="font-size:12px;opacity:.7">Full screen: Share, then Add to Home Screen, then open it from there</div></div>
+<script>
+  var canvas = document.getElementById("game");
+  var buildUrl = "Build";
+  var config = {
+    dataUrl: buildUrl + "/GenesisWeb.data.unityweb",
+    frameworkUrl: buildUrl + "/GenesisWeb.framework.js.unityweb",
+    codeUrl: buildUrl + "/GenesisWeb.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "DefaultCompany",
+    productName: "GenesisUnity",
+    productVersion: "1.0",
+    // sharp on a phone's dense screen without drawing more than it needs (the game is a 360-pixel picture, scaled up)
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    matchWebGLToCanvasSize: true
+  };
+  // a long press or a pinch never selects, zooms or scrolls the page under the game
+  ["gesturestart", "gesturechange", "touchmove"].forEach(function (e) {
+    document.addEventListener(e, function (ev) { ev.preventDefault(); }, { passive: false });
+  });
+  var script = document.createElement("script");
+  script.src = buildUrl + "/GenesisWeb.loader.js";
+  script.onload = function () {
+    createUnityInstance(canvas, config, function (progress) {
+      document.getElementById("fill").style.width = (100 * progress) + "%";
+    }).then(function () {
+      document.getElementById("loading").style.display = "none";
+    }).catch(function (message) {
+      document.getElementById("loading").lastChild.previousSibling.textContent = "COULD NOT START: " + message;
+    });
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>
