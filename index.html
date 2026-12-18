@@ -11,11 +11,13 @@
 <meta name="theme-color" content="#07071a">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07071a;
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
   #game { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #07071a; outline: none; }
-  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  #loading { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
     gap: 22px; background: #07071a; color: #f3e6c8; font: 600 14px/1.4 "Courier New", monospace; letter-spacing: 3px; z-index: 2; }
   #orb { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fffdf0 0 35%, #ffe2a0 55%, #ecb060 80%, transparent 82%);
     box-shadow: 0 0 22px 8px rgba(255, 214, 140, .45); animation: breathe 1.8s ease-in-out infinite; }
@@ -26,14 +28,153 @@
     background: #07071a; color: #f3e6c8; font: 600 15px/1.5 "Courier New", monospace; letter-spacing: 2px; text-align: center; z-index: 3; padding: 30px; }
   #turn .phone { width: 34px; height: 58px; border: 3px solid #ffd890; border-radius: 6px; animation: tip 2s ease-in-out infinite; }
   @keyframes tip { 40%, 70% { transform: rotate(-90deg); } }
-  @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+  body.playing #turn { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) { body.playing #turn { display: flex; } }
+
+  /* the install guide, shown before the game when the page is opened in a browser tab on a phone */
+  #guide { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; overflow-y: auto;
+    touch-action: pan-y; background: radial-gradient(ellipse at 50% 0%, #1b1840 0%, #07071a 62%); color: #f3e6c8;
+    font: 15px/1.5 -apple-system, "Segoe UI", sans-serif; padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #guide.on { display: flex; }
+  .pix { font-family: "Silkscreen", "Courier New", monospace; letter-spacing: 1px; }
+  #guide h1 { margin: 6px 0 0; font-size: 40px; line-height: 1; color: #ffe2a0; text-shadow: 0 0 18px rgba(255, 214, 140, .45); font-weight: 400; }
+  #guide .tag { margin: 6px 0 18px; font-size: 13px; color: #a9a6c9; text-align: center; }
+  #guide .hero { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 14px; box-shadow: 0 0 30px rgba(255, 214, 140, .35); }
+  .card { width: 100%; max-width: 380px; background: #12122a; border: 2px solid #2c2f55; border-radius: 16px; padding: 18px 16px 16px; box-sizing: border-box; }
+  .count { font-size: 11px; color: #ffd890; }
+  .step h2 { margin: 4px 0 6px; font-size: 19px; color: #fff4dc; font-weight: 700; }
+  .step p { margin: 0 0 12px; color: #c9c5e6; font-size: 14px; }
+  .step b { color: #ffe2a0; }
+  .step { display: none; animation: rise .35s ease; }
+  .step.on { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .mock { position: relative; height: 172px; border-radius: 12px; background: #e9e9ef; overflow: hidden; color: #111; font-size: 14px; }
+  .mock .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: #f8f8fa; border-top: 1px solid #ccc;
+    display: flex; align-items: center; justify-content: space-around; color: #0a84ff; font-size: 22px; }
+  .mock .url { position: absolute; left: 12px; right: 12px; top: 14px; height: 34px; border-radius: 10px; background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; color: #555; }
+  .tap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+  .tap::after { content: ""; position: absolute; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #ff9f1a;
+    animation: ping 1.4s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(.5); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+  .share { width: 18px; height: 20px; position: relative; display: inline-block; }
+  .share i { position: absolute; left: 0; right: 0; bottom: 0; height: 13px; border: 2px solid currentColor; border-top: 0; border-radius: 2px; box-sizing: border-box; }
+  .share i::before { content: ""; position: absolute; left: 50%; top: -12px; width: 2px; height: 14px; background: currentColor; transform: translateX(-50%); }
+  .share i::after { content: ""; position: absolute; left: 50%; top: -12px; width: 7px; height: 7px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: translateX(-50%) rotate(45deg); }
+  .sheet { position: absolute; left: 10px; right: 10px; bottom: 0; top: 18px; background: #fff; border-radius: 12px 12px 0 0; padding: 6px 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid #eee; }
+  .row.hot { background: #fff4e2; }
+  .plus { width: 18px; height: 18px; border: 2px solid #222; border-radius: 4px; position: relative; }
+  .plus::before, .plus::after { content: ""; position: absolute; left: 50%; top: 50%; background: #222; transform: translate(-50%, -50%); }
+  .plus::before { width: 10px; height: 2px; } .plus::after { width: 2px; height: 10px; }
+  .toggle { width: 46px; height: 28px; border-radius: 14px; background: #ccc; position: relative; animation: flip 2.4s infinite; }
+  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3); animation: knob 2.4s infinite; }
+  @keyframes flip { 0%, 30% { background: #ccc; } 45%, 100% { background: #34c759; } }
+  @keyframes knob { 0%, 30% { transform: none; } 45%, 100% { transform: translateX(18px); } }
+  .addbtn { color: #0a84ff; font-weight: 700; }
+  .mock b { color: #111; }
+  .home { position: absolute; inset: 0; background: linear-gradient(160deg, #3a2a6b, #0e1838); display: grid;
+    grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 22px; align-content: start; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-size: 10px; }
+  .app span { width: 42px; height: 42px; border-radius: 11px; background: rgba(255,255,255,.18); display: block; }
+  .app img { width: 42px; height: 42px; border-radius: 11px; image-rendering: pixelated; }
+  .sideways { position: absolute; right: 14px; bottom: 12px; width: 26px; height: 42px; border: 3px solid #ffd890; border-radius: 6px; animation: tip 2s ease-in-out infinite; }
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .dots { display: flex; gap: 8px; }
+  .dots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 0; background: #3a3d66; cursor: pointer; }
+  .dots button.on { background: #ffd890; box-shadow: 0 0 8px #ffd890; }
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 2px solid #ffd890; background: #ffd890; color: #1a1430;
+    font: 700 15px -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+  .btn.ghost { background: transparent; color: #ffd890; }
+  .btn:disabled { opacity: .3; }
+  .btn:focus-visible, .dots button:focus-visible, .link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .link { margin-top: 18px; background: none; border: 0; color: #a9a6c9; font-size: 14px; text-decoration: underline; min-height: 44px; cursor: pointer; }
+  .share-tip { margin-top: 10px; font-size: 12px; color: #8f8bb5; text-align: center; max-width: 380px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="loading"><div id="orb"></div><div>LET THERE BE LIGHT</div><div id="bar"><div id="fill"></div></div></div>
-<div id="turn"><div class="phone"></div><div>TURN YOUR PHONE SIDEWAYS</div><div style="font-size:12px;opacity:.7">Full screen: Share, then Add to Home Screen, then open it from there</div></div>
+<div id="turn"><div class="phone"></div><div>TURN YOUR PHONE SIDEWAYS</div></div>
+
+<div id="guide" role="dialog" aria-label="How to install Genesis">
+  <img class="hero" src="icon.png" alt="">
+  <h1 class="pix">GENESIS</h1>
+  <div class="tag">Put it on your Home Screen to play full screen, like an app. Takes 20 seconds.</div>
+  <div class="card">
+    <div id="steps-ios">
+      <div class="step">
+        <div class="count pix">STEP 1 OF 4</div>
+        <h2>Tap Share</h2>
+        <p>The <b>square with an arrow</b> in Safari's toolbar. Can't see it? Tap <b>•••</b> first, then Share.</p>
+        <div class="mock"><div class="url">deadlightstudios.github.io</div>
+          <div class="bar"><span>‹</span><span>›</span><span class="tap"><span class="share"><i></i></span></span><span>▢</span><span>⧉</span></div></div>
+      </div>
+      <div class="step">
+        <div class="count pix">STEP 2 OF 4</div>
+        <h2>Tap “Add to Home Screen”</h2>
+        <p>Scroll down the list that opens until you find it.</p>
+        <div class="mock"><div class="sheet">
+          <div class="row"><span>Copy</span><span>⧉</span></div>
+          <div class="row"><span>Add to Reading List</span><span>◯</span></div>
+          <div class="row hot"><span class="tap" style="justify-content:flex-start">Add to Home Screen</span><span class="plus"></span></div>
+          <div class="row"><span>Find on Page</span><span>⌕</span></div></div></div>
+      </div>
+      <div class="step">
+        <div class="count pix">STEP 3 OF 4</div>
+        <h2>Turn on “Open as Web App”, then Add</h2>
+        <p>This switch is what makes it open full screen. Then tap <b>Add</b> in the corner.</p>
+        <div class="mock"><div class="sheet">
+          <div class="row"><span>Cancel</span><b>Add to Home Screen</b><span class="addbtn tap">Add</span></div>
+          <div class="row"><img src="icon.png" alt="" style="width:34px;height:34px;border-radius:8px;image-rendering:pixelated"><span style="flex:1;margin-left:10px">Genesis</span></div>
+          <div class="row hot"><span>Open as Web App</span><span class="toggle"></span></div></div></div>
+      </div>
+      <div class="step">
+        <div class="count pix">STEP 4 OF 4</div>
+        <h2>Open Genesis from your Home Screen</h2>
+        <p>Turn your phone <b>sideways</b> and play. Stick on the left, buttons on the right.</p>
+        <div class="mock"><div class="home">
+          <div class="app"><span></span>Photos</div><div class="app"><span></span>Music</div><div class="app"><span></span>Maps</div>
+          <div class="app tap"><img src="icon.png" alt="">Genesis</div>
+          <div class="app"><span></span>Clock</div><div class="app"><span></span>Notes</div></div><div class="sideways"></div></div>
+      </div>
+    </div>
+    <div id="steps-android">
+      <div class="step">
+        <div class="count pix">STEP 1 OF 3</div>
+        <h2>Install the app</h2>
+        <p>Tap the button below. If nothing happens, open your browser's <b>⋮ menu</b> and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>
+        <div class="mock"><div class="url">deadlightstudios.github.io <span class="tap" style="margin-left:auto;margin-right:6px;font-size:20px">⋮</span></div></div>
+      </div>
+      <div class="step">
+        <div class="count pix">STEP 2 OF 3</div>
+        <h2>Confirm with Install</h2>
+        <p>Your phone asks once. Tap <b>Install</b> (or <b>Add</b>).</p>
+        <div class="mock"><div class="sheet"><div class="row"><img src="icon.png" alt="" style="width:34px;height:34px;border-radius:8px;image-rendering:pixelated"><span style="flex:1;margin-left:10px">Genesis</span><span class="addbtn tap">Install</span></div></div></div>
+      </div>
+      <div class="step">
+        <div class="count pix">STEP 3 OF 3</div>
+        <h2>Open Genesis from your Home Screen</h2>
+        <p>Turn your phone <b>sideways</b> and play. Stick on the left, buttons on the right.</p>
+        <div class="mock"><div class="home">
+          <div class="app"><span></span>Photos</div><div class="app"><span></span>Music</div><div class="app"><span></span>Maps</div>
+          <div class="app tap"><img src="icon.png" alt="">Genesis</div></div><div class="sideways"></div></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="back">Back</button>
+      <div class="dots" id="dots"></div>
+      <button class="btn" id="next">Next</button>
+    </div>
+  </div>
+  <div class="share-tip">Sending this to someone? Just send them the link: they'll see these steps too.</div>
+  <button class="link" id="anyway">Play in the browser instead (tabs stay visible)</button>
+</div>
+
 <script>
+{
   var canvas = document.getElementById("game");
   var buildUrl = "Build";
   var config = {
@@ -49,21 +190,82 @@
     matchWebGLToCanvasSize: true
   };
   // a long press or a pinch never selects, zooms or scrolls the page under the game
-  ["gesturestart", "gesturechange", "touchmove"].forEach(function (e) {
+  ["gesturestart", "gesturechange"].forEach(function (e) {
     document.addEventListener(e, function (ev) { ev.preventDefault(); }, { passive: false });
   });
-  var script = document.createElement("script");
-  script.src = buildUrl + "/GenesisWeb.loader.js";
-  script.onload = function () {
-    createUnityInstance(canvas, config, function (progress) {
-      document.getElementById("fill").style.width = (100 * progress) + "%";
-    }).then(function () {
-      document.getElementById("loading").style.display = "none";
-    }).catch(function (message) {
-      document.getElementById("loading").lastChild.previousSibling.textContent = "COULD NOT START: " + message;
+  document.addEventListener("touchmove", function (ev) { if (!guide.classList.contains("on")) ev.preventDefault(); }, { passive: false });
+
+  var started = false;
+  function startGame() {
+    if (started) return;
+    started = true;
+    guide.classList.remove("on");
+    document.body.classList.add("playing");
+    var loading = document.getElementById("loading");
+    loading.style.display = "flex";
+    var script = document.createElement("script");
+    script.src = buildUrl + "/GenesisWeb.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        document.getElementById("fill").style.width = (100 * progress) + "%";
+      }).then(function () {
+        loading.style.display = "none";
+        canvas.focus();
+      }).catch(function (message) {
+        loading.lastChild.previousSibling.textContent = "COULD NOT START: " + message;
+      });
+    };
+    document.body.appendChild(script);
+  }
+
+  // Which guide, if any: opened from the Home Screen (or on a computer) it plays at once; in a phone's browser tab
+  // it first shows how to install it, since a page in a tab can never hide the browser's bars.
+  var guide = document.getElementById("guide");
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  var installed = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+
+  if (installed || !(ios || android) || /[?&]play\b/.test(location.search)) { startGame(); }
+  else {
+    document.getElementById(ios ? "steps-android" : "steps-ios").remove();
+    var steps = Array.prototype.slice.call(guide.querySelectorAll(".step"));
+    var dots = document.getElementById("dots"), back = document.getElementById("back"), next = document.getElementById("next");
+    var at = 0;
+    steps.forEach(function (_, i) {
+      var d = document.createElement("button");
+      d.setAttribute("aria-label", "Step " + (i + 1));
+      d.addEventListener("click", function () { show(i); });
+      dots.appendChild(d);
     });
-  };
-  document.body.appendChild(script);
+    function show(i) {
+      at = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach(function (s, j) { s.classList.toggle("on", j === at); });
+      Array.prototype.forEach.call(dots.children, function (d, j) { d.classList.toggle("on", j === at); });
+      back.disabled = at === 0;
+      next.textContent = at === steps.length - 1 ? "Got it" : (android && at === 0 ? "Install" : "Next");
+    }
+    next.addEventListener("click", function () {
+      if (android && at === 0 && deferred) { deferred.prompt(); deferred.userChoice.then(function () { show(2); }); deferred = null; return; }
+      if (at === steps.length - 1) { show(0); return; }
+      show(at + 1);
+    });
+    back.addEventListener("click", function () { show(at - 1); });
+    document.getElementById("anyway").addEventListener("click", startGame);
+    // swipe between steps
+    var x0 = null;
+    guide.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    guide.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    show(0);
+    guide.classList.add("on");
+  }
+}
 </script>
 </body>
 </html>
